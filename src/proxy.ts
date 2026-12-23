@@ -5,7 +5,7 @@ import { clerkMiddleware } from "@clerk/nextjs/server";
  * O login é exigido em cada página e rota da API que acessa dados protegidos
  * (ver `auth.protect()` nas páginas e `requireUserId()` na API).
  */
-export default clerkMiddleware();
+export default clerkMiddleware({ signInUrl: "/entrar", signUpUrl: "/cadastro" });
 
 export const config = {
   matcher: [
