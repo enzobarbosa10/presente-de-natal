@@ -13,8 +13,10 @@ import { IntroScreen } from "./intro-screen";
 import { LetterModal } from "./letter-modal";
 import { PhotoModal } from "./photo-modal";
 import { RelationshipCounter } from "./relationship-counter";
+import { TreeFormation } from "./tree-formation";
 
-type Phase = "intro" | "leaving" | "lit";
+/** intro: tela da estrela · forming: árvore de letras se montando · lit: árvore acesa. */
+type Phase = "intro" | "forming" | "lit";
 
 interface GiftExperienceProps {
   content: PresentContent;
@@ -42,6 +44,8 @@ function prefersReducedMotion() {
  */
 export function GiftExperience({ content, toolbar, badge, footerNote }: GiftExperienceProps) {
   const [phase, setPhase] = useState<Phase>("intro");
+  const [introLeaving, setIntroLeaving] = useState(false);
+  const [showFormation, setShowFormation] = useState(false);
   const [photoIndex, setPhotoIndex] = useState<number | null>(null);
   const [openGift, setOpenGift] = useState<Gift | null>(null);
   const [openingId, setOpeningId] = useState<string | null>(null);
@@ -79,9 +83,21 @@ export function GiftExperience({ content, toolbar, badge, footerNote }: GiftExpe
 
   function lightTree() {
     window.scrollTo({ top: 0 });
-    const delay = prefersReducedMotion() ? 0 : LEAVE_MS;
-    setPhase("leaving");
-    later(() => setPhase("lit"), delay);
+    if (prefersReducedMotion()) {
+      setPhase("lit");
+      return;
+    }
+    // A abertura some enquanto a árvore de letras começa a se montar por baixo.
+    setIntroLeaving(true);
+    setShowFormation(true);
+    setPhase("forming");
+    later(() => setIntroLeaving(false), LEAVE_MS);
+  }
+
+  function replayIntro() {
+    setShowFormation(false);
+    setIntroLeaving(false);
+    setPhase("intro");
   }
 
   function selectGift(gift: Gift) {
@@ -154,7 +170,7 @@ export function GiftExperience({ content, toolbar, badge, footerNote }: GiftExpe
 
         <button
           type="button"
-          onClick={() => setPhase("intro")}
+          onClick={replayIntro}
           className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-full px-4 text-sm text-sage/80 hover:bg-cream/5 hover:text-cream"
         >
           <RotateCcw className="size-4" aria-hidden="true" /> Ver a abertura de novo
@@ -163,12 +179,21 @@ export function GiftExperience({ content, toolbar, badge, footerNote }: GiftExpe
         {footerNote ? <div className="mt-6 w-full max-w-md">{footerNote}</div> : null}
       </div>
 
-      {phase !== "lit" ? (
+      {showFormation ? (
+        <TreeFormation
+          creatorName={content.creatorName}
+          recipientName={content.recipientName}
+          onFormed={() => setPhase("lit")}
+          onDone={() => setShowFormation(false)}
+        />
+      ) : null}
+
+      {phase === "intro" || introLeaving ? (
         <IntroScreen
           creatorName={content.creatorName}
           recipientName={content.recipientName}
           relationshipDate={content.relationshipDate}
-          leaving={phase === "leaving"}
+          leaving={introLeaving}
           onLight={lightTree}
         />
       ) : null}
