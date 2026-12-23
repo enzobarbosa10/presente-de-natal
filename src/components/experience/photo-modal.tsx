@@ -24,9 +24,16 @@ export function PhotoModal({ photos, index, onNavigate, onClose }: PhotoModalPro
     <Modal open={photo !== undefined} onClose={onClose} title={title} hideTitle size="lg">
       {photo && index !== null ? (
         <div>
-          <div className="relative grid aspect-[4/5] max-h-[58dvh] w-full place-items-center overflow-hidden rounded-t-3xl bg-night sm:aspect-[4/3]">
+          <div
+            className={`flex w-full items-center justify-center overflow-hidden rounded-t-3xl bg-night ${url ? "" : "aspect-[4/3]"}`}
+          >
             {url ? (
-              <BlobImage src={url} alt={photo.title.trim() || "Fotografia do casal"} className="size-full object-contain" />
+              // A caixa acompanha o formato da foto: ela aparece inteira, sem corte nem zoom.
+              <BlobImage
+                src={url}
+                alt={photo.title.trim() || "Fotografia do casal"}
+                className="block h-auto max-h-[60dvh] w-auto max-w-full"
+              />
             ) : loading ? (
               <LoaderCircle className="size-8 animate-spin text-gold-400" aria-label="Carregando foto" />
             ) : (
