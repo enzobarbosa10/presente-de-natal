@@ -1,26 +1,351 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
+/* ------------------------------------------------------------------
+   Design tokens — Árvore de Memórias
+   Noite de inverno, pinheiro profundo, ouro de vela e vermelho suave.
+------------------------------------------------------------------- */
+@theme {
+  --color-night: #091714;
+  --color-night-soft: #0c1f1b;
+  --color-pine-900: #102d27;
+  --color-pine-800: #163b32;
+  --color-pine-700: #1d493b;
+  --color-pine-600: #2a5f4c;
+  --color-pine-500: #3b7a60;
+  --color-gold-300: #ecd9a7;
+  --color-gold-400: #e2c482;
+  --color-gold-500: #d6b46a;
+  --color-gold-600: #b8954c;
+  --color-berry-400: #c56a66;
+  --color-berry-500: #a94d4d;
+  --color-berry-600: #8a3b3d;
+  --color-cream: #f7f1e6;
+  --color-paper: #fbf6ec;
+  --color-sage: #b9c5ba;
+  --color-ink: #2b2420;
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
+  --font-serif: var(--font-cormorant), "Cormorant Garamond", Georgia, "Times New Roman", serif;
+  --font-sans: var(--font-manrope), "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+  --ease-soft: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+
+  --animate-fade-up: fade-up 0.7s var(--ease-soft) both;
+  --animate-fade-in: fade-in 0.6s ease both;
+
+  @keyframes fade-up {
+    from {
+      opacity: 0;
+      transform: translateY(14px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+@layer base {
+  html {
+    color-scheme: dark;
+    -webkit-tap-highlight-color: transparent;
+    scroll-behavior: smooth;
+  }
+
+  body {
+    background-color: var(--color-night);
+    color: var(--color-cream);
+    font-family: var(--font-sans);
+    /* Impede rolagem horizontal causada por decorações posicionadas fora da tela. */
+    overflow-x: clip;
+    text-rendering: optimizeLegibility;
+  }
+
+  ::selection {
+    background: color-mix(in srgb, var(--color-gold-500) 40%, transparent);
+    color: var(--color-cream);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-gold-400);
+    outline-offset: 3px;
+    border-radius: 6px;
+  }
+
+  /* Bloqueia a rolagem do fundo enquanto um modal nativo está aberto. */
+  html:has(dialog[open]) {
+    overflow: hidden;
+  }
+
+  dialog::backdrop {
+    background: rgb(4 12 10 / 0.78);
+    backdrop-filter: blur(6px);
+  }
+}
+
+/* ------------------------------------------------------------------
+   Superfícies e utilitários de marca
+------------------------------------------------------------------- */
+@utility night-sky {
+  background:
+    radial-gradient(120% 70% at 50% 0%, #143a31 0%, transparent 60%),
+    radial-gradient(80% 50% at 85% 100%, rgb(169 77 77 / 0.1) 0%, transparent 70%),
+    radial-gradient(70% 50% at 10% 90%, rgb(214 180 106 / 0.08) 0%, transparent 70%),
+    var(--color-night);
+}
+
+@utility card-surface {
+  background: linear-gradient(180deg, rgb(29 73 59 / 0.55), rgb(16 45 39 / 0.75));
+  border: 1px solid rgb(214 180 106 / 0.16);
+  box-shadow:
+    0 1px 0 rgb(247 241 230 / 0.04) inset,
+    0 20px 50px -30px rgb(0 0 0 / 0.8);
+}
+
+@utility gold-text {
+  background: linear-gradient(180deg, #f3e2b4 0%, #d6b46a 55%, #b8954c 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+@utility paper-texture {
+  background-color: var(--color-paper);
+  background-image:
+    radial-gradient(circle at 20% 10%, rgb(214 180 106 / 0.12), transparent 40%),
+    radial-gradient(circle at 90% 90%, rgb(169 77 77 / 0.06), transparent 45%),
+    repeating-linear-gradient(0deg, transparent 0 31px, rgb(43 36 32 / 0.05) 31px 32px);
+}
+
+/* ------------------------------------------------------------------
+   Animações decorativas (todas baseadas em transform/opacity → GPU)
+------------------------------------------------------------------- */
+@keyframes twinkle {
+  0%,
+  100% {
+    opacity: 0.25;
+    transform: scale(0.8);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes snowfall {
+  from {
+    transform: translate3d(0, -10vh, 0);
+  }
+  to {
+    transform: translate3d(var(--drift, 20px), 110vh, 0);
+  }
+}
+
+@keyframes sway {
+  0%,
+  100% {
+    transform: rotate(-2.5deg);
+  }
+  50% {
+    transform: rotate(2.5deg);
+  }
+}
+
+@keyframes glow-pulse {
+  0%,
+  100% {
+    opacity: 0.55;
+    transform: scale(0.92);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.08);
+  }
+}
+
+@keyframes bulb-blink {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  45% {
+    opacity: 0.45;
+  }
+}
+
+@keyframes float-slow {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
+@keyframes pop-in {
+  0% {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+  70% {
+    opacity: 1;
+    transform: scale(1.08);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes dialog-in {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 12px);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+}
+
+.animate-twinkle {
+  animation: twinkle var(--duration, 3s) ease-in-out var(--delay, 0s) infinite;
+}
+.animate-sway {
+  animation: sway var(--duration, 5s) ease-in-out var(--delay, 0s) infinite;
+  transform-origin: 50% 0%;
+}
+.animate-glow {
+  animation: glow-pulse 2.8s ease-in-out infinite;
+}
+.animate-float {
+  animation: float-slow 5s ease-in-out infinite;
+}
+.animate-pop {
+  animation: pop-in 0.6s var(--ease-spring) var(--delay, 0s) both;
+}
+.animate-dialog {
+  animation: dialog-in 0.35s var(--ease-soft) both;
+}
+.animate-toast {
+  animation: toast-in 0.3s var(--ease-soft) both;
+}
+
+.snowflake {
+  position: absolute;
+  top: 0;
+  border-radius: 9999px;
+  background: radial-gradient(circle, rgb(255 255 255 / 0.95) 0%, rgb(255 255 255 / 0) 70%);
+  animation: snowfall var(--duration, 14s) linear var(--delay, 0s) infinite;
+  will-change: transform;
+}
+
+/* ------------------------------------------------------------------
+   Árvore: luzes e acendimento
+------------------------------------------------------------------- */
+.tree-bulb {
+  opacity: 0.18;
+  transition: opacity 0.4s ease var(--delay, 0s);
+}
+[data-lit="true"] .tree-bulb {
+  opacity: 1;
+  animation: bulb-blink var(--blink, 2.4s) ease-in-out calc(var(--delay, 0s) + 1.2s) infinite;
+}
+.tree-bulb-glow {
+  opacity: 0;
+  transition: opacity 0.5s ease var(--delay, 0s);
+}
+[data-lit="true"] .tree-bulb-glow {
+  opacity: 0.55;
+}
+
+.tree-body {
+  filter: brightness(0.5) saturate(0.7);
+  transition: filter 1.4s var(--ease-soft);
+}
+[data-lit="true"] .tree-body {
+  filter: none;
+}
+
+.tree-reveal {
+  opacity: 0;
+  transform: scale(0.6);
+  transition:
+    opacity 0.5s ease var(--delay, 0s),
+    transform 0.7s var(--ease-spring) var(--delay, 0s);
+}
+[data-lit="true"] .tree-reveal {
+  opacity: 1;
+  transform: none;
+}
+
+/* Tampa do presente sobe ao abrir */
+.gift-lid {
+  transition: transform 0.5s var(--ease-spring);
+  transform-box: fill-box;
+  transform-origin: 20% 100%;
+}
+[data-opening="true"] .gift-lid {
+  transform: translateY(-14px) rotate(-14deg);
+}
+
+/* Envelope da carta */
+.envelope-flap {
+  z-index: 30;
+  transform-origin: 50% 0%;
+  /* A aba passa para trás da carta só na metade do giro. */
+  transition:
+    transform 0.7s var(--ease-soft),
+    z-index 0s linear 0.35s;
+}
+[data-open="true"] .envelope-flap {
+  z-index: 5;
+  transform: rotateX(180deg);
+}
+.envelope-letter {
+  transform: translateY(0);
+  transition: transform 0.9s var(--ease-soft) 0.45s;
+}
+[data-open="true"] .envelope-letter {
+  transform: translateY(-42%);
+}
+
+/* ------------------------------------------------------------------
+   Movimento reduzido: sem loops, sem quedas, transições quase instantâneas.
+------------------------------------------------------------------- */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0s !important;
+  }
+  .snowflake {
+    display: none;
+  }
 }
