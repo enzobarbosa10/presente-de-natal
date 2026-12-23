@@ -23,7 +23,7 @@ export const PLANS = [
   {
     id: "para-sempre",
     name: "Para Sempre",
-    price: "R$ 29,90",
+    price: "R$ 9,99",
     photos: 6,
     gifts: 3,
     features: [
@@ -37,7 +37,7 @@ export const PLANS = [
   {
     id: "completo",
     name: "Completo",
-    price: "R$ 39,90",
+    price: "R$ 19,99",
     photos: 12,
     gifts: 5,
     features: [
