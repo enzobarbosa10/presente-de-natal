@@ -5,7 +5,7 @@ import { useMemo, type ReactNode } from "react";
 import { GiftTypeIcon } from "@/components/gift/gift-type-icon";
 import { BlobImage } from "@/components/ui/blob-image";
 import { Button } from "@/components/ui/button";
-import { EDITOR_STEPS, GIFT_TYPE_INFO, PLANS } from "@/features/memories/constants";
+import { EDITOR_STEPS, GIFT_TYPE_INFO, planFor } from "@/features/memories/constants";
 import { useImageUrls } from "@/features/memories/hooks/use-image-urls";
 import type { Draft } from "@/features/memories/types";
 import { formatLongDate } from "@/features/memories/utils/dates";
@@ -40,7 +40,7 @@ function Section({ title, step, onEdit, children }: { title: string; step: numbe
 export function StepReview({ draft, pendingSteps, onEdit, onPreview, previewBusy }: StepReviewProps) {
   const imageIds = useMemo(() => draft.photos.map((photo) => photo.imageId), [draft.photos]);
   const { urls } = useImageUrls(imageIds, "thumb");
-  const plan = draft.photos.length <= PLANS[0].photos && draft.gifts.length <= PLANS[0].gifts ? PLANS[0] : PLANS[1];
+  const plan = planFor(draft);
   const letter = draft.letter.message.trim();
 
   return (
@@ -139,7 +139,11 @@ export function StepReview({ draft, pendingSteps, onEdit, onPreview, previewBusy
 
       <p className="text-center text-xs text-sage/80">
         Com {draft.photos.length} foto(s) e {draft.gifts.length} presente(s), este presente corresponde ao plano{" "}
-        <strong className="text-cream">{plan.name}</strong> ({plan.price}). Valor apenas demonstrativo: nenhuma
+        <strong className="text-cream">{plan.name}</strong> ({plan.price}).{" "}
+        {plan.id === "completo"
+          ? "Inclui a abertura com a árvore de palavras se formando."
+          : "A abertura com a árvore de palavras se formando é exclusiva do plano Completo."}{" "}
+        Valor apenas demonstrativo: nenhuma
         cobrança é feita nesta versão.
       </p>
     </div>

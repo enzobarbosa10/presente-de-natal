@@ -45,11 +45,23 @@ export const PLANS = [
       "Até 5 presentes",
       "Carta personalizada",
       "Árvore interativa",
+      "Abertura com a árvore de palavras se formando",
       "Mais possibilidades de personalização",
       "Compartilhamento por link",
     ],
   },
 ] as const;
+
+export type Plan = (typeof PLANS)[number];
+
+/**
+ * O plano é deduzido do conteúdo: cabe no "Para Sempre" se não passar dos
+ * limites dele; senão, é "Completo".
+ */
+export function planFor(content: { photos: readonly unknown[]; gifts: readonly unknown[] }): Plan {
+  const basic = PLANS[0];
+  return content.photos.length <= basic.photos && content.gifts.length <= basic.gifts ? basic : PLANS[1];
+}
 
 export interface GiftTypeInfo {
   label: string;

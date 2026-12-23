@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ChristmasTree, type TreeOrnament } from "@/components/tree/christmas-tree";
 import { PlaceholderArt } from "@/components/tree/placeholder-art";
 import { Snow, StarryField } from "@/components/tree/sky";
+import { planFor } from "@/features/memories/constants";
 import { useImageUrls } from "@/features/memories/hooks/use-image-urls";
 import type { Gift, PresentContent } from "@/features/memories/types";
 import { GiftModal } from "./gift-modal";
@@ -70,6 +71,8 @@ export function GiftExperience({ content, toolbar, badge, footerNote }: GiftExpe
   }));
 
   const lit = phase === "lit";
+  // A árvore de letras na abertura é exclusiva do plano "Completo".
+  const wordTreeIntro = planFor(content).id === "completo";
 
   // Depois de acender (e de o conteúdo deixar de ser inert), o foco vai para o
   // título da árvore, para leitores de tela e navegação por teclado.
@@ -85,6 +88,13 @@ export function GiftExperience({ content, toolbar, badge, footerNote }: GiftExpe
     window.scrollTo({ top: 0 });
     if (prefersReducedMotion()) {
       setPhase("lit");
+      return;
+    }
+    if (!wordTreeIntro) {
+      // Plano "Para Sempre": a abertura some e a árvore acende direto, sem a árvore de letras.
+      setIntroLeaving(true);
+      setPhase("lit");
+      later(() => setIntroLeaving(false), LEAVE_MS);
       return;
     }
     // A abertura some enquanto a árvore de letras começa a se montar por baixo.
