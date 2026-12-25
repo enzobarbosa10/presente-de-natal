@@ -13,7 +13,7 @@ import { hasErrors, validateByStep } from "@/features/memories/schemas/validatio
 import { memoriesRepository, publishDraft, PublishValidationError } from "@/features/memories/services";
 import type { Draft } from "@/features/memories/types";
 import { parseIsoDate } from "@/features/memories/utils/dates";
-import { storageErrorMessage } from "@/lib/storage/errors";
+import { StorageError, storageErrorMessage } from "@/lib/storage/errors";
 import { SaveIndicator } from "./save-indicator";
 import { StepCouple } from "./step-couple";
 import { StepGifts } from "./step-gifts";
@@ -26,6 +26,8 @@ import { PublishSuccess } from "./publish-success";
 const LAST_STEP = EDITOR_STEPS.length - 1;
 
 interface Published {
+  /** Visita em que o presente foi finalizado: abrir o editor de novo não volta à tela de sucesso. */
+  visitId: string;
   id: string;
   url: string;
   updated: boolean;
@@ -37,6 +39,11 @@ function dateFromIso(iso: string): Date {
   return date ? new Date(date.year, date.month - 1, date.day, 12) : new Date(8.64e15);
 }
 
+/** O CSS não alcança rolagens feitas por JS: respeitamos aqui o movimento reduzido. */
+function scrollBehavior(): ScrollBehavior {
+  return window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
+}
+
 /** Leva o foco ao primeiro campo com erro (os ids dos campos são as chaves de erro). */
 function focusFirstError(keys: string[]) {
   requestAnimationFrame(() => {
@@ -44,7 +51,7 @@ function focusFirstError(keys: string[]) {
       const element = document.getElementById(key);
       if (element) {
         element.focus();
-        element.scrollIntoView({ block: "center", behavior: "smooth" });
+        element.scrollIntoView({ block: "center", behavior: scrollBehavior() });
         return;
       }
     }
@@ -54,14 +61,17 @@ function focusFirstError(keys: string[]) {
 interface EditorAppProps {
   /** Abre a edição de um presente já publicado. */
   presentId?: string | null;
+  /** Abre um rascunho específico da própria pessoa. */
+  draftId?: string | null;
   /** Começa um rascunho em branco (link "Nova árvore"). */
   fresh?: boolean;
 }
 
-export function EditorApp({ presentId = null, fresh = false }: EditorAppProps) {
+export function EditorApp({ presentId = null, draftId = null, fresh = false }: EditorAppProps) {
   const router = useRouter();
-  const editor = useDraftEditor(presentId, fresh);
-  const { state, saveStatus, saveError, update, saveNow, reload, reset } = editor;
+  const visitId = router.bfcacheId;
+  const editor = useDraftEditor({ presentId, draftId, fresh }, visitId);
+  const { state, persisted, saveStatus, saveError, update, saveNow, markPublished, markConflict, reload, reset } = editor;
 
   // Etapas em que a pessoa já tentou avançar: só nelas os erros ficam visíveis.
   const [revealed, setRevealed] = useState<ReadonlySet<number>>(new Set());
@@ -72,17 +82,43 @@ export function EditorApp({ presentId = null, fresh = false }: EditorAppProps) {
   const [navigating, setNavigating] = useState(false);
   const [publishing, setPublishing] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
-  const [published, setPublished] = useState<Published | null>(null);
+  const [lastPublished, setPublished] = useState<Published | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const firstRender = useRef(true);
+  // Trava síncrona: dois cliques seguidos chegam antes de `publishing` renderizar.
+  const publishingRef = useRef(false);
 
   const draft = state.status === "ready" ? state.draft : null;
+  const published = lastPublished?.visitId === visitId ? lastPublished : null;
 
-  // Depois do primeiro salvamento, tira ?novo=1 da URL: recarregar retoma este rascunho.
+  // Outro rascunho aberto: avisos e telas do anterior não valem para ele.
+  const currentDraftId = draft?.id ?? null;
+  const [shownDraftId, setShownDraftId] = useState(currentDraftId);
+  if (currentDraftId && currentDraftId !== shownDraftId) {
+    setShownDraftId(currentDraftId);
+    setRevealed(new Set());
+    setValidationNow(null);
+    setActionError(null);
+    setPublished(null);
+    setConfirmDelete(false);
+  }
+
+  // A URL aponta sempre para o que está aberto, para recarregar cair no mesmo lugar.
+  // `history.replaceState` (e não `router.replace`) porque só o endereço muda: não há
+  // nova navegação, e a tela de sucesso e o que foi digitado continuam como estão.
+  const publishedPresentId = draft?.publishedPresentId ?? null;
   useEffect(() => {
-    if (fresh && saveStatus === "saved") router.replace("/criar");
-  }, [fresh, saveStatus, router]);
+    if (!currentDraftId || window.location.pathname !== "/criar") return;
+    const { search } = window.location;
+    let next = search;
+    if (publishedPresentId) next = `?presente=${publishedPresentId}`;
+    else if (persisted) next = `?rascunho=${currentDraftId}`;
+    // Rascunho excluído: o que está na tela é um novo, em branco.
+    else if (/[?&](presente|rascunho)=/.test(search)) next = "?novo=1";
+    if (next !== search) window.history.replaceState(null, "", `/criar${next}`);
+  }, [currentDraftId, publishedPresentId, persisted]);
+
   const step = draft?.editorStep ?? 0;
 
   // Move o foco para o título ao trocar de etapa (leitores de tela anunciam a nova etapa).
@@ -91,7 +127,7 @@ export function EditorApp({ presentId = null, fresh = false }: EditorAppProps) {
       firstRender.current = false;
       return;
     }
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    window.scrollTo({ top: 0, behavior: scrollBehavior() });
     const target = published ? document.getElementById("publish-title") : headingRef.current;
     target?.focus({ preventScroll: true });
   }, [step, published]);
@@ -127,6 +163,8 @@ export function EditorApp({ presentId = null, fresh = false }: EditorAppProps) {
   const meta = EDITOR_STEPS[step];
 
   function goTo(target: number) {
+    // Mudar de etapa grava o rascunho, o que mudaria a revisão no meio da publicação.
+    if (publishingRef.current) return;
     setActionError(null);
     update((current: Draft) => ({ ...current, editorStep: Math.min(LAST_STEP, Math.max(0, target)) }));
   }
@@ -150,50 +188,65 @@ export function EditorApp({ presentId = null, fresh = false }: EditorAppProps) {
   async function handlePreview() {
     setNavigating(true);
     const saved = await saveNow();
-    if (!saved) {
+    if (saved === null || !draft) {
       setNavigating(false);
-      setActionError("Não conseguimos salvar o rascunho antes de abrir a prévia. Tente novamente.");
+      setActionError("O rascunho não foi salvo, então a prévia não abriu. Veja o aviso no topo da página.");
       return;
     }
-    router.push("/criar/previa");
+    router.push(`/criar/previa?rascunho=${draft.id}`);
     // O Next mantém o editor montado (oculto) para o "voltar": ele precisa reaparecer utilizável.
     setNavigating(false);
   }
 
   async function handlePublish() {
-    if (!draft || publishing) return;
+    if (!draft || publishingRef.current) return;
+    publishingRef.current = true;
     setActionError(null);
     const now = new Date();
     setValidationNow(now);
     setPublishing(true);
     try {
       // O servidor publica o rascunho gravado: as últimas alterações precisam estar salvas.
-      if (!(await saveNow())) {
-        setActionError("Não conseguimos salvar o rascunho antes de finalizar. Tente novamente.");
+      const revision = await saveNow();
+      if (revision === null) {
+        setActionError("O rascunho não foi salvo, então nada foi publicado. Veja o aviso no topo da página.");
         return;
       }
-      const { present, updated } = await publishDraft(draft, memoriesRepository, now);
-      update((current) => ({ ...current, publishedPresentId: present.id }));
-      setPublished({ id: present.id, url: new URL(`/presente/${present.id}`, window.location.origin).toString(), updated });
+      const { present, updated } = await publishDraft(draft, memoriesRepository, now, revision);
+      markPublished(draft.id, present.id);
+      setPublished({
+        visitId,
+        id: present.id,
+        url: new URL(`/presente/${present.id}`, window.location.origin).toString(),
+        updated,
+      });
     } catch (error) {
       if (error instanceof PublishValidationError) {
         setRevealed((previous) => new Set(previous).add(error.step));
         setActionError(`Complete a etapa “${EDITOR_STEPS[error.step].title}” para finalizar.`);
+      } else if (error instanceof StorageError && error.code === "conflict") {
+        markConflict(draft.id, error);
+        setActionError(
+          "Nada foi publicado: este rascunho mudou em outra aba ou aparelho. Toque em Recarregar no topo, confira e finalize de novo.",
+        );
       } else {
         setActionError(storageErrorMessage(error));
       }
     } finally {
+      publishingRef.current = false;
       setPublishing(false);
     }
+  }
+
+  async function handleReload() {
+    setActionError(null);
+    await reload();
   }
 
   async function handleDelete() {
     try {
       await reset();
-      setRevealed(new Set());
-      setPublished(null);
       setConfirmDelete(false);
-      if (presentId) router.replace("/criar");
     } catch (error) {
       setConfirmDelete(false);
       setActionError(storageErrorMessage(error));
@@ -205,7 +258,7 @@ export function EditorApp({ presentId = null, fresh = false }: EditorAppProps) {
       <header className="sticky top-0 z-30 border-b border-cream/5 bg-night/85 backdrop-blur-md">
         <div className="mx-auto flex max-w-2xl items-center justify-between gap-3 px-4 py-2.5 sm:px-6">
           <Logo />
-          <SaveIndicator status={saveStatus} onRetry={() => void saveNow()} onReload={() => void reload()} />
+          <SaveIndicator status={saveStatus} onRetry={() => void saveNow()} onReload={() => void handleReload()} />
         </div>
       </header>
 
@@ -293,12 +346,12 @@ export function EditorApp({ presentId = null, fresh = false }: EditorAppProps) {
           className="fixed inset-x-0 bottom-0 z-30 border-t border-cream/5 bg-night/90 pb-[env(safe-area-inset-bottom)] backdrop-blur-md"
         >
           {actionError ? (
-            <p role="alert" className="mx-auto max-w-2xl px-4 pt-3 text-center text-sm text-berry-400 sm:px-6">
+            <p role="alert" className="mx-auto max-w-2xl px-4 pt-3 text-center text-sm text-berry-300 sm:px-6">
               {actionError}
             </p>
           ) : null}
           <div className="mx-auto flex max-w-2xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
-            <Button variant="ghost" className="px-3" onClick={() => goTo(step - 1)} disabled={step === 0 || busy}>
+            <Button variant="ghost" className="px-3" onClick={() => goTo(step - 1)} disabled={step === 0 || busy || publishing}>
               <ArrowLeft className="size-4" aria-hidden="true" /> Voltar
             </Button>
             {step < LAST_STEP ? (

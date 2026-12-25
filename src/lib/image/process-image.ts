@@ -24,6 +24,7 @@ export class ImageProcessingError extends Error {
 export interface ProcessedImage {
   full: Blob;
   thumb: Blob;
+  /** Dimensões da versão `full`. */
   width: number;
   height: number;
 }
@@ -72,7 +73,9 @@ function canvasToBlob(canvas: HTMLCanvasElement, type: string, quality: number):
   return new Promise((resolve) => canvas.toBlob(resolve, type, quality));
 }
 
-async function render(decoded: Decoded, maxSide: number, quality: number): Promise<Blob> {
+type Rendered = { blob: Blob; width: number; height: number };
+
+async function render(decoded: Decoded, maxSide: number, quality: number): Promise<Rendered> {
   const scale = Math.min(1, maxSide / Math.max(decoded.width, decoded.height));
   const width = Math.max(1, Math.round(decoded.width * scale));
   const height = Math.max(1, Math.round(decoded.height * scale));
@@ -86,12 +89,22 @@ async function render(decoded: Decoded, maxSide: number, quality: number): Promi
   context.imageSmoothingQuality = "high";
   context.drawImage(decoded.source, 0, 0, width, height);
 
-  // WebP comprime melhor; navegadores sem suporte devolvem PNG, então caímos para JPEG.
-  const webp = await canvasToBlob(canvas, "image/webp", quality);
-  if (webp && webp.type === "image/webp") return webp;
-  const jpeg = await canvasToBlob(canvas, "image/jpeg", quality);
-  if (!jpeg) throw new ImageProcessingError("Não foi possível comprimir a imagem.");
-  return jpeg;
+  try {
+    // WebP comprime melhor; navegadores sem suporte devolvem PNG, então caímos para JPEG.
+    const webp = await canvasToBlob(canvas, "image/webp", quality);
+    if (webp && webp.type === "image/webp") return { blob: webp, width, height };
+    // JPEG não tem transparência: sem fundo, as áreas vazias de um PNG ficariam pretas.
+    context.globalCompositeOperation = "destination-over";
+    context.fillStyle = "#fff";
+    context.fillRect(0, 0, width, height);
+    const jpeg = await canvasToBlob(canvas, "image/jpeg", quality);
+    if (!jpeg) throw new ImageProcessingError("Não foi possível comprimir a imagem.");
+    return { blob: jpeg, width, height };
+  } finally {
+    // O Safari do iPhone limita a memória somada dos canvas e demora a liberá-la.
+    canvas.width = 0;
+    canvas.height = 0;
+  }
 }
 
 export async function processImage(file: File): Promise<ProcessedImage> {
@@ -102,7 +115,7 @@ export async function processImage(file: File): Promise<ProcessedImage> {
     }
     const full = await render(decoded, FULL_MAX_SIDE, FULL_QUALITY);
     const thumb = await render(decoded, THUMB_MAX_SIDE, THUMB_QUALITY);
-    return { full, thumb, width: decoded.width, height: decoded.height };
+    return { full: full.blob, thumb: thumb.blob, width: full.width, height: full.height };
   } finally {
     decoded.release();
   }

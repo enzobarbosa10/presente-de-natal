@@ -246,7 +246,8 @@ export function WordBouquetStudio({ initialConfig }: GiftExperienceEditorProps<W
                 </button>
               </div>
               <p className="mt-2 text-[11px] leading-relaxed text-white/40">
-                O buquê fica salvo neste navegador. Abra o link aqui para ver a versão final.
+                O buquê fica salvo na sua conta, em Meus presentes. O link abre em qualquer aparelho, e quem recebe não
+                precisa de conta.
               </p>
             </div>
           ) : null}

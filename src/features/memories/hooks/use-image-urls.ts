@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { createContext, useContext, useEffect, useState } from "react";
 import { imageRepository } from "../services";
 import { cachedImage } from "../services/image-cache";
+import type { ImageInfo } from "../types";
 
 export type ImageVariant = "full" | "thumb";
 
@@ -13,13 +14,24 @@ export interface ImageUrlsState {
   loading: boolean;
 }
 
+/**
+ * Imagens já entregues pelo servidor para esta página. Vêm por contexto, e não
+ * pelo cache do módulo: no servidor ele é compartilhado entre visitantes e
+ * cresceria a cada presente aberto.
+ */
+export const KnownImagesContext = createContext<Readonly<Record<string, ImageInfo>>>({});
+
 const EMPTY: ImageUrlsState = { urls: new Map(), missing: new Set(), loading: false };
 
-function fromCache(ids: readonly string[], variant: ImageVariant): { urls: Map<string, string>; pending: string[] } {
+function fromCache(
+  ids: readonly string[],
+  variant: ImageVariant,
+  known: Readonly<Record<string, ImageInfo>>,
+): { urls: Map<string, string>; pending: string[] } {
   const urls = new Map<string, string>();
   const pending: string[] = [];
   for (const id of ids) {
-    const image = cachedImage(id);
+    const image = known[id] ?? cachedImage(id);
     if (image) urls.set(id, variant === "full" ? image.fullUrl : image.thumbUrl);
     else pending.push(id);
   }
@@ -32,12 +44,13 @@ function fromCache(ids: readonly string[], variant: ImageVariant): { urls: Map<s
  * buscadas em lote, sem "piscar" as que já estão na tela.
  */
 export function useImageUrls(imageIds: readonly string[], variant: ImageVariant): ImageUrlsState {
+  const known = useContext(KnownImagesContext);
   const key = imageIds.join("|");
   const [resolved, setResolved] = useState<{ key: string; missing: ReadonlySet<string> } | null>(null);
 
   useEffect(() => {
     const ids = key ? key.split("|") : [];
-    const { pending } = fromCache(ids, variant);
+    const { pending } = fromCache(ids, variant, known);
     if (pending.length === 0) return;
     let cancelled = false;
     imageRepository
@@ -51,10 +64,10 @@ export function useImageUrls(imageIds: readonly string[], variant: ImageVariant)
     return () => {
       cancelled = true;
     };
-  }, [key, variant]);
+  }, [key, variant, known]);
 
   if (!key) return EMPTY;
-  const { urls, pending } = fromCache(imageIds, variant);
+  const { urls, pending } = fromCache(imageIds, variant, known);
   const done = resolved?.key === key;
   return {
     urls,

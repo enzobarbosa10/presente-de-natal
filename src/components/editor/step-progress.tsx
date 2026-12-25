@@ -50,7 +50,7 @@ export function StepProgress({ current, maxReachable, completed, onSelect }: Ste
                 </span>
                 <span
                   className={`hidden text-[0.7rem] leading-tight font-semibold sm:block ${
-                    isCurrent ? "text-cream" : "text-sage/70"
+                    isCurrent ? "text-cream" : "text-sage/80"
                   }`}
                 >
                   {step.title}

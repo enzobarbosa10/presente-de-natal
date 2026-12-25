@@ -1,23 +1,31 @@
 import type { Draft, ImageInfo, Present } from "../types";
 
+export interface LoadDraftOptions {
+  /** Rascunho de edição daquele presente (criado a partir dele na primeira vez). */
+  presentId?: string | null;
+  /** Um rascunho específico da própria pessoa. */
+  draftId?: string | null;
+}
+
 /**
  * Contratos de persistência usados pelas telas e hooks. A implementação atual
  * (remote-repository) fala com a API do site; as telas não sabem disso.
  */
 export interface MemoriesRepository {
-  /**
-   * Rascunho atual da pessoa logada. Com `presentId`, o rascunho de edição
-   * daquele presente (criado a partir dele na primeira vez).
-   */
-  loadDraft(presentId?: string | null): Promise<Draft | null>;
+  /** Sem opções, retoma o rascunho não publicado mais recente da pessoa logada. */
+  loadDraft(options?: LoadDraftOptions): Promise<Draft | null>;
   /**
    * Grava o rascunho se `draft.revision` corresponder à revisão armazenada.
    * Lança StorageError("conflict") quando outra aba ou aparelho gravou antes.
    */
   saveDraft(draft: Draft, options?: { keepalive?: boolean }): Promise<{ revision: number; updatedAt: string }>;
   deleteDraft(id: string): Promise<void>;
-  /** Publica o rascunho já gravado; o servidor valida e devolve o presente. */
-  publishDraft(draftId: string): Promise<{ present: Present; updated: boolean }>;
+  /**
+   * Publica o rascunho já gravado; o servidor valida e devolve o presente.
+   * Com `expectedRevision`, lança StorageError("conflict") se a versão gravada
+   * não for a que a pessoa está vendo.
+   */
+  publishDraft(draftId: string, expectedRevision?: number): Promise<{ present: Present; updated: boolean }>;
 }
 
 export interface ImageRepository {

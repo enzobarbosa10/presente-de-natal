@@ -109,6 +109,13 @@ function makeCanvas(width: number, height: number): HTMLCanvasElement {
   return canvas;
 }
 
+/** Zera o canvas auxiliar: o Safari do iPhone limita a memória de canvas e demora a devolvê-la sozinho. */
+function releaseCanvas(canvas: HTMLCanvasElement | null | undefined): void {
+  if (!canvas) return;
+  canvas.width = 0;
+  canvas.height = 0;
+}
+
 function hash(n: number): number {
   let x = Math.imul(n ^ 0x9e3779b9, 0x85ebca6b);
   x ^= x >>> 13;
@@ -266,8 +273,7 @@ export class BouquetRenderer {
     this.resizeObserver?.disconnect();
     this.resizeObserver = null;
     if (this.resizeTimer) clearTimeout(this.resizeTimer);
-    this.baked = null;
-    this.sprite = null;
+    this.invalidateLayers();
   }
 
   /* Inicialização ---------------------------------------------------------- */
@@ -278,10 +284,8 @@ export class BouquetRenderer {
 
   private async init(): Promise<void> {
     this.fontFamily = getComputedStyle(this.canvas).fontFamily || "monospace";
-    await this.loadFont();
-    if (this.destroyed) return;
-
-    const image = await loadReferenceImage(this.options.referenceSrc);
+    // Fonte e imagem em paralelo: em rede móvel, uma não espera a ida e volta da outra.
+    const [image] = await Promise.all([loadReferenceImage(this.options.referenceSrc), this.loadFont()]);
     if (this.destroyed) return;
     const raster = image ? rasterizeImage(image) : null;
     if (raster && this.trySource(raster, "image")) {
@@ -334,8 +338,10 @@ export class BouquetRenderer {
 
   /* Layout ----------------------------------------------------------------- */
 
-  private measure(): void {
+  /** Lê o tamanho da tela e ajusta o canvas; devolve se algo mudou. */
+  private measure(): boolean {
     const rect = this.canvas.getBoundingClientRect();
+    const { cssWidth, cssHeight, dpr: previousDpr } = this;
     this.cssWidth = Math.max(1, rect.width);
     this.cssHeight = Math.max(1, rect.height);
     let dpr = Math.min(MAX_DPR, window.devicePixelRatio || 1);
@@ -346,6 +352,7 @@ export class BouquetRenderer {
     const height = Math.round(this.cssHeight * dpr);
     if (this.canvas.width !== width) this.canvas.width = width;
     if (this.canvas.height !== height) this.canvas.height = height;
+    return this.cssWidth !== cssWidth || this.cssHeight !== cssHeight || dpr !== previousDpr;
   }
 
   /** Enquadra a composição no canvas, deixando espaço para os controles. */
@@ -377,7 +384,9 @@ export class BouquetRenderer {
 
   private handleResize(): void {
     const previousCell = this.samples?.cellSize;
-    this.measure();
+    // O observer sempre avisa uma vez ao começar: sem mudança real, manter as
+    // camadas prontas e as partículas onde estão.
+    if (!this.measure()) return;
     const cellSize = this.cellSizeForScreen();
     if (this.source && cellSize !== previousCell) {
       // Mudou a faixa de tela: reamostra (uma vez) com a nova grade.
@@ -397,6 +406,9 @@ export class BouquetRenderer {
   }
 
   private invalidateLayers(): void {
+    releaseCanvas(this.baked?.sharp);
+    releaseCanvas(this.baked?.glow);
+    releaseCanvas(this.sprite?.canvas);
     this.baked = null;
     this.sprite = null;
   }
@@ -548,6 +560,7 @@ export class BouquetRenderer {
       gctx.drawImage(sharp, 0, 0, glow.width, glow.height);
       gctx.filter = "none";
     } else {
+      releaseCanvas(glow);
       glow = null;
     }
     return { sharp, glow, x, y, w, h };

@@ -16,6 +16,8 @@
   --color-gold-400: #e2c482;
   --color-gold-500: #d6b46a;
   --color-gold-600: #b8954c;
+  /* Texto de erro: o 400 não chega a 4,5:1 sobre os cartões verdes. */
+  --color-berry-300: #e39a95;
   --color-berry-400: #c56a66;
   --color-berry-500: #a94d4d;
   --color-berry-600: #8a3b3d;
@@ -341,6 +343,7 @@
   *::before,
   *::after {
     animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     transition-delay: 0s !important;

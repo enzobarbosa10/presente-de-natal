@@ -4,7 +4,11 @@ import { SectionHeading } from "./section-heading";
 const QUESTIONS = [
   {
     q: "Como recebo e envio o presente?",
-    a: "Ao finalizar a árvore, você recebe um link do presente e pode compartilhá-lo pelo próprio celular. Nesta versão de demonstração, porém, o presente fica salvo apenas no navegador em que foi criado: o link abre nesse aparelho, mas ainda não em outro. Para surpreender alguém agora, mostre o presente no seu próprio celular. O envio para qualquer aparelho chega com a versão completa.",
+    a: "Ao finalizar a árvore, você recebe um link e um QR Code. Compartilhe pelo próprio celular, copie o link ou imprima o QR Code num cartão. O presente abre no navegador de qualquer aparelho com internet.",
+  },
+  {
+    q: "Preciso criar uma conta?",
+    a: "Para criar, sim: é na sua conta que ficam guardados os rascunhos e os presentes finalizados. Quem recebe não precisa de conta, basta abrir o link.",
   },
   {
     q: "Preciso instalar algum aplicativo?",
@@ -12,11 +16,11 @@ const QUESTIONS = [
   },
   {
     q: "O presente expira?",
-    a: "Nesta demonstração, o presente fica guardado no navegador até que os dados do site sejam apagados (por exemplo, ao limpar o histórico ou usar uma aba anônima). Ainda não há hospedagem permanente; ela faz parte da próxima versão.",
+    a: "O link não tem data para expirar e continua valendo até você remover o presente em “Meus presentes”. Como esta é uma versão de demonstração, ainda não garantimos hospedagem permanente.",
   },
   {
     q: "Posso editar depois de criar?",
-    a: "Sim. O rascunho continua salvo no mesmo navegador. Volte ao editor, ajuste o que quiser e toque em “Atualizar presente”: o mesmo link passa a mostrar a nova versão.",
+    a: "Sim. Entre na sua conta, abra “Meus presentes”, toque em “Editar”, ajuste o que quiser e depois em “Atualizar presente”: o mesmo link passa a mostrar a nova versão. O rascunho fica salvo na sua conta, então dá para continuar em outro aparelho.",
   },
   {
     q: "Quais formas de pagamento estarão disponíveis?",

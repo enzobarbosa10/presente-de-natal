@@ -1,5 +1,3 @@
-import { ClerkProvider } from "@clerk/nextjs";
-import { ptBR } from "@clerk/localizations";
 import type { Metadata, Viewport } from "next";
 import { Cormorant_Garamond, Manrope } from "next/font/google";
 import "./globals.css";
@@ -30,6 +28,10 @@ export const metadata: Metadata = {
   description:
     "Transforme fotos, histórias e promessas em uma árvore de Natal interativa, feita especialmente para quem você ama.",
   applicationName: "Árvore de Memórias",
+  // Sem título nem descrição aqui: o Next completa com os de cada página, e uma
+  // página filha não herda o texto da landing ao ser compartilhada.
+  openGraph: { type: "website", siteName: "Árvore de Memórias", locale: "pt_BR" },
+  twitter: { card: "summary" },
   metadataBase: new URL(
     process.env.VERCEL_PROJECT_PRODUCTION_URL
       ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
@@ -48,29 +50,7 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="pt-BR" className={`${cormorant.variable} ${manrope.variable} antialiased`}>
-      <body className="min-h-dvh">
-        <ClerkProvider
-          localization={ptBR}
-          signInUrl="/entrar"
-          signUpUrl="/cadastro"
-          appearance={{
-            variables: {
-              colorPrimary: "#d6b46a",
-              colorPrimaryForeground: "#091714",
-              colorBackground: "#0c1f1b",
-              colorForeground: "#f7f1e6",
-              colorMutedForeground: "#b9c5ba",
-              colorInput: "#102d27",
-              colorInputForeground: "#f7f1e6",
-              colorNeutral: "#f7f1e6",
-              fontFamily: "var(--font-manrope)",
-              borderRadius: "0.75rem",
-            },
-          }}
-        >
-          {children}
-        </ClerkProvider>
-      </body>
+      <body className="min-h-dvh">{children}</body>
     </html>
   );
 }

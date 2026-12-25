@@ -57,7 +57,7 @@ export function Modal({ open, onClose, title, hideTitle = false, children, size 
             type="button"
             onClick={onClose}
             className={`absolute top-3 right-3 z-20 grid size-11 place-items-center rounded-full transition-colors ${
-              tone === "paper" ? "text-ink/70 hover:bg-ink/10" : "bg-night/40 text-cream/80 hover:bg-night/70 hover:text-cream"
+              tone === "paper" ? "text-ink/70 hover:bg-ink/10" : "bg-night/70 text-cream/80 hover:bg-night/85 hover:text-cream"
             }`}
             aria-label="Fechar"
           >

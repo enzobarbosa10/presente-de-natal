@@ -9,15 +9,18 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-async function ProtectedPreview() {
+async function ProtectedPreview({ searchParams }: Pick<PageProps<"/criar/previa">, "searchParams">) {
   await auth.protect();
-  return <DraftPreview />;
+  const { rascunho } = await searchParams;
+  const draftId = typeof rascunho === "string" ? rascunho : null;
+  return <DraftPreview key={draftId} draftId={draftId} />;
 }
 
-export default function PreviewPage() {
+/** ?rascunho=ID mostra aquele rascunho; sem ele, o não publicado mais recente. */
+export default function PreviewPage({ searchParams }: PageProps<"/criar/previa">) {
   return (
     <Suspense fallback={<LoadingScreen label="Montando a prévia…" />}>
-      <ProtectedPreview />
+      <ProtectedPreview searchParams={searchParams} />
     </Suspense>
   );
 }

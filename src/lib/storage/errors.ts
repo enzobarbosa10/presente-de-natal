@@ -23,12 +23,18 @@ export class StorageError extends Error {
   readonly code: StorageErrorCode;
   /** Informações extras devolvidas pela API (ex.: etapa com pendências). */
   readonly details: Record<string, unknown>;
+  /** Status HTTP, quando o servidor chegou a responder. */
+  readonly status?: number;
 
-  constructor(code: StorageErrorCode, options?: { cause?: unknown; message?: string; details?: Record<string, unknown> }) {
+  constructor(
+    code: StorageErrorCode,
+    options?: { cause?: unknown; message?: string; details?: Record<string, unknown>; status?: number },
+  ) {
     super(options?.message || MESSAGES[code], options);
     this.name = "StorageError";
     this.code = code;
     this.details = options?.details ?? {};
+    this.status = options?.status;
   }
 }
 

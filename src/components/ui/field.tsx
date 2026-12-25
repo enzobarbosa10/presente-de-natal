@@ -1,12 +1,12 @@
 import type { ReactNode } from "react";
 
 const controlBase =
-  "w-full rounded-xl border bg-night/70 px-4 py-3 text-base text-cream placeholder:text-sage/45 transition-colors focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-400";
+  "w-full rounded-xl border bg-night/70 px-4 py-3 text-base text-cream placeholder:text-sage/70 transition-colors focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-400";
 
 function controlState(hasError: boolean) {
   return hasError
-    ? "border-berry-400/80 focus:border-berry-400"
-    : "border-sage/20 hover:border-sage/35 focus:border-gold-500/70";
+    ? "border-berry-300/80 focus:border-berry-300"
+    : "border-sage/55 hover:border-sage/75 focus:border-gold-500";
 }
 
 interface FieldShellProps {
@@ -27,12 +27,12 @@ function FieldShell({ id, label, hint, error, optional, counter, children }: Fie
       <div className="flex items-baseline justify-between gap-3">
         <label htmlFor={id} className="text-sm font-semibold text-cream">
           {label}
-          {optional ? <span className="ml-1.5 font-normal text-sage/70">(opcional)</span> : null}
+          {optional ? <span className="ml-1.5 font-normal text-sage/80">(opcional)</span> : null}
         </label>
         {counter ? (
           <span
             id={`${id}-counter`}
-            className={`text-xs tabular-nums ${over ? "font-semibold text-berry-400" : "text-sage/70"}`}
+            className={`text-xs tabular-nums ${over ? "font-semibold text-berry-300" : "text-sage/80"}`}
           >
             {counter.length}/{counter.max}
           </span>
@@ -45,7 +45,7 @@ function FieldShell({ id, label, hint, error, optional, counter, children }: Fie
       ) : null}
       {children}
       {error ? (
-        <p id={`${id}-error`} className="flex items-start gap-1.5 text-sm text-berry-400" role="alert">
+        <p id={`${id}-error`} className="flex items-start gap-1.5 text-sm text-berry-300" role="alert">
           <span aria-hidden="true">•</span>
           {error}
         </p>

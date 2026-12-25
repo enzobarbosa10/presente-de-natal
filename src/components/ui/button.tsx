@@ -13,11 +13,11 @@ const variants: Record<Variant, string> = {
   secondary:
     "border border-gold-500/45 bg-pine-900/40 text-cream hover:border-gold-400 hover:bg-pine-800/60 active:translate-y-px",
   ghost: "text-sage hover:bg-cream/5 hover:text-cream",
-  danger: "border border-berry-400/50 text-berry-400 hover:bg-berry-500/15 hover:text-cream",
+  danger: "border border-berry-400/50 text-berry-300 hover:bg-berry-500/15 hover:text-cream",
 };
 
 const sizes: Record<Size, string> = {
-  sm: "min-h-10 px-4 text-sm",
+  sm: "min-h-11 px-4 text-sm",
   md: "min-h-12 px-6 text-[0.95rem]",
   lg: "min-h-14 px-8 text-base",
 };

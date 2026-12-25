@@ -6,10 +6,14 @@ import { ButtonLink } from "@/components/ui/button";
 import { LoadingScreen, StatusScreen } from "@/components/ui/status-screen";
 import { memoriesRepository } from "@/features/memories/services";
 import type { Draft, PresentContent } from "@/features/memories/types";
-import { storageErrorMessage } from "@/lib/storage/errors";
+import { StorageError, storageErrorMessage } from "@/lib/storage/errors";
 import { GiftExperience } from "./gift-experience";
 
-type State = { status: "loading" } | { status: "empty" } | { status: "error"; message: string } | { status: "ready"; draft: Draft };
+type State =
+  | { status: "loading" }
+  | { status: "empty" }
+  | { status: "error"; message: string; notFound: boolean }
+  | { status: "ready"; draft: Draft };
 
 /** Preenche lacunas só na prévia, para que um rascunho incompleto ainda possa ser visualizado. */
 function previewContent(draft: Draft): PresentContent {
@@ -26,35 +30,44 @@ function previewContent(draft: Draft): PresentContent {
 }
 
 /**
- * Prévia do presente a partir do rascunho local. Usa o mesmo GiftExperience da
+ * Prévia do presente a partir do rascunho gravado. Usa o mesmo GiftExperience da
  * página pública; não publica nem altera o rascunho.
  */
-export function DraftPreview() {
+export function DraftPreview({ draftId }: { draftId: string | null }) {
   const [state, setState] = useState<State>({ status: "loading" });
 
   useEffect(() => {
     let cancelled = false;
     memoriesRepository
-      .loadDraft()
+      .loadDraft({ draftId })
       .then((draft) => {
         if (!cancelled) setState(draft ? { status: "ready", draft } : { status: "empty" });
       })
       .catch((error: unknown) => {
-        if (!cancelled) setState({ status: "error", message: storageErrorMessage(error) });
+        if (cancelled) return;
+        const notFound = error instanceof StorageError && error.code === "not-found";
+        setState({ status: "error", message: storageErrorMessage(error), notFound });
       });
     return () => {
       cancelled = true;
+      // O Next guarda esta página oculta: na volta, não mostra a versão antiga enquanto busca a nova.
+      setState({ status: "loading" });
     };
-  }, []);
+  }, [draftId]);
 
   if (state.status === "loading") return <LoadingScreen label="Montando a prévia…" />;
 
   if (state.status !== "ready") {
+    const notFound = state.status === "error" && state.notFound;
     return (
       <StatusScreen
         title={state.status === "empty" ? "Nenhum rascunho encontrado" : "Não foi possível abrir a prévia"}
         icon={<TriangleAlert className="size-10" aria-hidden="true" />}
-        actions={<ButtonLink href="/criar">Ir para o editor</ButtonLink>}
+        actions={
+          <ButtonLink href={draftId && !notFound ? `/criar?rascunho=${encodeURIComponent(draftId)}` : "/criar"}>
+            Ir para o editor
+          </ButtonLink>
+        }
       >
         <p>
           {state.status === "empty"
@@ -65,6 +78,9 @@ export function DraftPreview() {
     );
   }
 
+  const { id, publishedPresentId } = state.draft;
+  const editorHref = publishedPresentId ? `/criar?presente=${publishedPresentId}` : `/criar?rascunho=${id}`;
+
   return (
     <GiftExperience
       content={previewContent(state.draft)}
@@ -74,7 +90,7 @@ export function DraftPreview() {
         </span>
       }
       toolbar={
-        <ButtonLink href="/criar" variant="secondary" size="sm">
+        <ButtonLink href={editorHref} variant="secondary" size="sm">
           <ArrowLeft className="size-4" aria-hidden="true" />
           <span className="hidden min-[400px]:inline">Voltar ao</span> editor
         </ButtonLink>

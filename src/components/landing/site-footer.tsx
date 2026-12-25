@@ -27,9 +27,9 @@ export function SiteFooter() {
           </ul>
         </nav>
       </div>
-      <p className="mx-auto mt-12 max-w-6xl border-t border-cream/5 pt-6 text-xs leading-relaxed text-sage/70">
-        Árvore de Memórias é um produto demonstrativo (MVP). Não há pagamentos, cadastro nem hospedagem permanente: os
-        presentes ficam salvos apenas no navegador de quem os cria.
+      <p className="mx-auto mt-12 max-w-6xl border-t border-cream/5 pt-6 text-xs leading-relaxed text-sage/80">
+        Árvore de Memórias é um produto demonstrativo (MVP): não há pagamentos nem garantia de hospedagem
+        permanente. Criar exige uma conta, e os presentes ficam salvos no servidor. Quem recebe só precisa do link.
       </p>
     </footer>
   );

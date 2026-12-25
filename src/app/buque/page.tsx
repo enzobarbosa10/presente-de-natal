@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { AccountProvider } from "@/components/auth/account-provider";
 import { wordBouquetExperience } from "@/features/word-bouquet/module";
 
 export const metadata: Metadata = {
@@ -8,5 +9,9 @@ export const metadata: Metadata = {
 
 export default function BouquetEditorPage() {
   const { Editor, defaultConfig } = wordBouquetExperience;
-  return <Editor initialConfig={defaultConfig()} />;
+  return (
+    <AccountProvider>
+      <Editor initialConfig={defaultConfig()} />
+    </AccountProvider>
+  );
 }

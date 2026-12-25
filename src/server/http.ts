@@ -36,15 +36,49 @@ export async function requireUserId(): Promise<string> {
 
 const MAX_BODY_BYTES = 256 * 1024;
 
+/** Lê o corpo sem passar do limite, mesmo que o content-length falte ou minta. */
+async function readBody(request: Request): Promise<string> {
+  if (Number(request.headers.get("content-length")) > MAX_BODY_BYTES) throw new ApiError("too-large");
+  if (!request.body) return "";
+  const reader = request.body.getReader();
+  const decoder = new TextDecoder();
+  let bytes = 0;
+  let text = "";
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) return text + decoder.decode();
+    bytes += value.byteLength;
+    if (bytes > MAX_BODY_BYTES) {
+      await reader.cancel().catch(() => undefined);
+      throw new ApiError("too-large");
+    }
+    text += decoder.decode(value, { stream: true });
+  }
+}
+
 /** Lê o corpo JSON com limite de tamanho (rascunhos são só texto). */
 export async function readJson(request: Request): Promise<unknown> {
-  const text = await request.text();
-  if (text.length > MAX_BODY_BYTES) throw new ApiError("too-large");
+  const text = await readBody(request);
   try {
     return JSON.parse(text) as unknown;
   } catch {
     throw new ApiError("invalid", "JSON inválido.");
   }
+}
+
+/** Como `readJson`, mas exige um objeto: `null`, listas e valores soltos viram 422. */
+export async function readJsonObject(request: Request): Promise<Record<string, unknown>> {
+  const body = await readJson(request);
+  if (typeof body !== "object" || body === null || Array.isArray(body)) {
+    throw new ApiError("invalid", "Corpo inválido.");
+  }
+  return body as Record<string, unknown>;
+}
+
+/** Respostas da API dependem de quem está logado: nada de cache no caminho. */
+function noStore(response: Response): Response {
+  if (!response.headers.has("Cache-Control")) response.headers.set("Cache-Control", "no-store");
+  return response;
 }
 
 /** Envolve um handler: devolve JSON e converte erros em status HTTP. */
@@ -53,25 +87,27 @@ export function route<TArgs extends unknown[]>(handler: (...args: TArgs) => Prom
     try {
       const result = await handler(...args);
       if (result instanceof Response) return result;
-      return Response.json(result ?? null);
+      return noStore(Response.json(result ?? null));
     } catch (error) {
       // Sinais internos do Next (rota dinâmica, redirect, notFound) seguem adiante.
       unstable_rethrow(error);
       if (error instanceof ApiError) {
-        return Response.json(
-          {
-            error: {
-              ...error.details,
-              code: error.code,
-              // Sem mensagem própria, o cliente usa o texto padrão do código.
-              message: error.message === error.code ? undefined : error.message,
+        return noStore(
+          Response.json(
+            {
+              error: {
+                ...error.details,
+                code: error.code,
+                // Sem mensagem própria, o cliente usa o texto padrão do código.
+                message: error.message === error.code ? undefined : error.message,
+              },
             },
-          },
-          { status: STATUS[error.code] },
+            { status: STATUS[error.code] },
+          ),
         );
       }
       console.error(error);
-      return Response.json({ error: { code: "unknown", message: "Erro interno." } }, { status: 500 });
+      return noStore(Response.json({ error: { code: "unknown", message: "Erro interno." } }, { status: 500 }));
     }
   };
 }

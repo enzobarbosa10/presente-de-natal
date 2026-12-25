@@ -5,7 +5,7 @@ import { GIFT_TYPE_INFO, LIMITS } from "@/features/memories/constants";
 import { fieldIds } from "@/features/memories/schemas/validation";
 import { GIFT_TYPES, type Draft, type FieldErrors, type Gift } from "@/features/memories/types";
 import { createGift, moveItem, withPositions } from "@/features/memories/utils/draft";
-import { ItemControls } from "./item-controls";
+import { ItemControls, moveFocusIds, useItemFollow } from "./item-controls";
 
 interface StepGiftsProps {
   gifts: readonly Gift[];
@@ -14,6 +14,8 @@ interface StepGiftsProps {
 }
 
 export function StepGifts({ gifts, errors, update }: StepGiftsProps) {
+  const { message, follow } = useItemFollow();
+
   function patchGift(id: string, patch: Partial<Gift>) {
     update((draft) => ({
       ...draft,
@@ -22,15 +24,31 @@ export function StepGifts({ gifts, errors, update }: StepGiftsProps) {
   }
 
   function addGift() {
+    const gift = createGift("bilhete");
     update((draft) =>
       draft.gifts.length >= LIMITS.giftsMax
         ? draft
-        : { ...draft, gifts: [...draft.gifts, createGift("bilhete", draft.gifts.length)] },
+        : { ...draft, gifts: [...draft.gifts, { ...gift, position: draft.gifts.length }] },
     );
+    follow([`${gift.id}-item`], `Presente ${gifts.length + 1} adicionado.`);
+  }
+
+  function moveGift(gift: Gift, from: number, to: number) {
+    update((draft) => ({ ...draft, gifts: moveItem(draft.gifts, from, to) }));
+    follow(moveFocusIds(gift.id, from, to), `Presente movido para a posição ${to + 1} de ${gifts.length}.`);
+  }
+
+  function removeGift(gift: Gift, index: number) {
+    update((draft) => ({ ...draft, gifts: withPositions(draft.gifts.filter((item) => item.id !== gift.id)) }));
+    const neighbor = gifts[index + 1] ?? gifts[index - 1];
+    follow([neighbor ? `${neighbor.id}-item` : fieldIds.gifts], `Presente ${index + 1} removido. Restam ${gifts.length - 1}.`);
   }
 
   return (
     <div className="space-y-5">
+      <p role="status" className="sr-only">
+        {message}
+      </p>
       {gifts.length === 0 ? (
         <p className="rounded-2xl border border-sage/10 bg-night/30 p-5 text-center text-sm text-sage">
           Nenhum presente ainda. Adicione pelo menos um vale, bilhete, promessa ou pista.
@@ -43,18 +61,20 @@ export function StepGifts({ gifts, errors, update }: StepGiftsProps) {
             return (
               <li key={gift.id} className="card-surface rounded-3xl p-4 sm:p-5">
                 <div className="flex items-center justify-between gap-2">
-                  <p className="text-xs font-semibold tracking-[0.2em] text-gold-400 uppercase">Presente {index + 1}</p>
+                  <p
+                    id={`${gift.id}-item`}
+                    tabIndex={-1}
+                    className="scroll-my-28 text-xs font-semibold tracking-[0.2em] text-gold-400 uppercase"
+                  >
+                    Presente {index + 1}
+                  </p>
                   <ItemControls
+                    itemId={gift.id}
                     index={index}
                     total={gifts.length}
                     itemLabel={label}
-                    onMove={(to) => update((draft) => ({ ...draft, gifts: moveItem(draft.gifts, index, to) }))}
-                    onRemove={() =>
-                      update((draft) => ({
-                        ...draft,
-                        gifts: withPositions(draft.gifts.filter((item) => item.id !== gift.id)),
-                      }))
-                    }
+                    onMove={(to) => moveGift(gift, index, to)}
+                    onRemove={() => removeGift(gift, index)}
                   />
                 </div>
 
@@ -118,7 +138,7 @@ export function StepGifts({ gifts, errors, update }: StepGiftsProps) {
       )}
 
       {errors[fieldIds.gifts] ? (
-        <p id={`${fieldIds.gifts}-error`} role="alert" className="text-sm text-berry-400">
+        <p id={`${fieldIds.gifts}-error`} role="alert" className="text-sm text-berry-300">
           {errors[fieldIds.gifts]}
         </p>
       ) : null}

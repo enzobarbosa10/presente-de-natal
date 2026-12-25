@@ -27,6 +27,7 @@ function firstName(name: string): string {
 export function TreeFormation({ creatorName, recipientName, onFormed, onDone }: TreeFormationProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const skipRef = useRef<() => void>(() => {});
+  const skipButtonRef = useRef<HTMLButtonElement>(null);
   const [fading, setFading] = useState(false);
   // Os callbacks podem mudar a cada render do pai; o motor só lê a versão atual.
   const callbacks = useRef({ onFormed, onDone });
@@ -61,9 +62,14 @@ export function TreeFormation({ creatorName, recipientName, onFormed, onDone }: 
     };
   }, [creatorName, recipientName]);
 
+  // A estrela que tinha o foco saiu de cena e o conteúdo ainda está inerte.
+  useEffect(() => {
+    skipButtonRef.current?.focus({ preventScroll: true });
+  }, []);
+
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape" || event.key === "Enter" || event.key === " ") skipRef.current();
+      if (event.key === "Escape") skipRef.current();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -71,6 +77,7 @@ export function TreeFormation({ creatorName, recipientName, onFormed, onDone }: 
 
   return (
     <div
+      inert={fading}
       className={`night-sky fixed inset-0 z-30 transition-opacity ease-out ${
         fading ? "pointer-events-none opacity-0" : "opacity-100"
       }`}
@@ -84,9 +91,18 @@ export function TreeFormation({ creatorName, recipientName, onFormed, onDone }: 
         role="img"
         aria-label="Uma árvore de Natal se formando com letras coloridas."
       />
-      <p className="absolute inset-x-0 bottom-6 text-center text-xs tracking-wide text-cream/55">
+      {/* O clique sobe para a tela inteira, que também pula ao toque. */}
+      <button
+        ref={skipButtonRef}
+        type="button"
+        onKeyDown={(event) => {
+          // Enter mantido pressionado na estrela não deve pular a animação sem querer.
+          if (event.repeat) event.preventDefault();
+        }}
+        className="absolute bottom-2.5 left-1/2 min-h-11 -translate-x-1/2 rounded-full px-5 text-xs tracking-wide whitespace-nowrap text-cream/75"
+      >
         Toque para pular
-      </p>
+      </button>
     </div>
   );
 }
