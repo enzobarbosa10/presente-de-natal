@@ -7,7 +7,7 @@ import {
   formatDuration,
   getRelationshipDuration,
   parseIsoDate,
-} from "../src/features/memories/utils/dates.ts";
+} from "@/features/memories/utils/dates";
 
 const d = (year, month, day) => ({ year, month, day });
 

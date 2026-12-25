@@ -11,10 +11,12 @@ interface PhotoModalProps {
   index: number | null;
   onNavigate: (index: number) => void;
   onClose: () => void;
+  /** Na prévia, quem vê é quem criou: o aviso de foto indisponível sugere o conserto no editor. */
+  preview?: boolean;
 }
 
 /** Lembrança ampliada: foto em resolução maior, título, frase e navegação entre fotos. */
-export function PhotoModal({ photos, index, onNavigate, onClose }: PhotoModalProps) {
+export function PhotoModal({ photos, index, onNavigate, onClose, preview = false }: PhotoModalProps) {
   const photo = index !== null ? photos[index] : undefined;
   const { urls, loading } = useImageUrls(photo ? [photo.imageId] : [], "full");
   const url = photo ? urls.get(photo.imageId) : undefined;
@@ -35,24 +37,29 @@ export function PhotoModal({ photos, index, onNavigate, onClose }: PhotoModalPro
                 className="block h-auto max-h-[60dvh] w-auto max-w-full"
               />
             ) : loading ? (
-              <LoaderCircle className="size-8 animate-spin text-gold-400" aria-label="Carregando foto" />
+              <LoaderCircle className="size-8 animate-spin text-gold-400" role="img" aria-label="Carregando foto" />
             ) : (
-              <p className="flex flex-col items-center gap-2 px-6 text-center text-sm text-sage">
+              <p role="status" className="flex flex-col items-center gap-2 px-6 text-center text-sm text-sage">
                 <ImageOff className="size-8" aria-hidden="true" />
-                Esta foto não está disponível neste navegador.
+                {preview
+                  ? "Não conseguimos carregar esta foto. Recarregue a página; se ela não voltar, adicione-a de novo no editor."
+                  : "Não conseguimos carregar esta foto. Recarregue a página; se ela não aparecer, avise quem preparou o presente."}
               </p>
             )}
           </div>
           <div className="px-6 pt-5 pb-6 text-center">
-            <p className="text-xs font-semibold tracking-[0.22em] text-gold-400 uppercase">
-              Lembrança {index + 1} de {photos.length}
-            </p>
-            <h2 className="mt-2 font-serif text-3xl leading-tight font-semibold break-words text-cream">{title}</h2>
-            {photo.message.trim() ? (
-              <p className="mt-3 font-serif text-xl leading-relaxed break-words text-sage italic">
-                “{photo.message.trim()}”
+            {/* O foco continua em Anterior/Próxima; a região viva conta qual lembrança apareceu. */}
+            <div aria-live="polite" aria-atomic="true">
+              <p className="text-xs font-semibold tracking-[0.22em] text-gold-400 uppercase">
+                Lembrança {index + 1} de {photos.length}
               </p>
-            ) : null}
+              <h2 className="mt-2 font-serif text-3xl leading-tight font-semibold break-words text-cream">{title}</h2>
+              {photo.message.trim() ? (
+                <p className="mt-3 font-serif text-xl leading-relaxed break-words text-sage italic">
+                  “{photo.message.trim()}”
+                </p>
+              ) : null}
+            </div>
             {photos.length > 1 ? (
               <div className="mt-6 flex items-center justify-between gap-3">
                 <button

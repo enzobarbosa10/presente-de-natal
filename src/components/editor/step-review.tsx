@@ -26,7 +26,7 @@ function Section({ title, step, onEdit, children }: { title: string; step: numbe
         <button
           type="button"
           onClick={() => onEdit(step)}
-          className="inline-flex min-h-10 items-center gap-1.5 rounded-full px-3 text-sm font-semibold text-gold-400 hover:bg-gold-500/10"
+          className="inline-flex min-h-11 items-center gap-1.5 rounded-full px-3 text-sm font-semibold text-gold-400 hover:bg-gold-500/10"
           aria-label={`Editar ${title.toLowerCase()}`}
         >
           <Pencil className="size-3.5" aria-hidden="true" /> Editar
@@ -46,8 +46,8 @@ export function StepReview({ draft, pendingSteps, onEdit, onPreview, previewBusy
   return (
     <div className="space-y-5">
       {pendingSteps.length > 0 ? (
-        <div role="alert" className="rounded-2xl border border-gold-500/40 bg-gold-500/10 p-4 text-sm">
-          <p className="flex items-center gap-2 font-semibold text-cream">
+        <div className="rounded-2xl border border-gold-500/40 bg-gold-500/10 p-4 text-sm">
+          <p role="alert" className="flex items-center gap-2 font-semibold text-cream">
             <CircleAlert className="size-4 text-gold-400" aria-hidden="true" /> Faltam alguns detalhes antes de finalizar
           </p>
           <ul className="mt-2 flex flex-wrap gap-2">
@@ -56,7 +56,7 @@ export function StepReview({ draft, pendingSteps, onEdit, onPreview, previewBusy
                 <button
                   type="button"
                   onClick={() => onEdit(step)}
-                  className="min-h-10 rounded-full border border-gold-500/40 px-3 text-xs font-semibold text-gold-300 hover:bg-gold-500/10"
+                  className="min-h-11 rounded-full border border-gold-500/40 px-3 text-xs font-semibold text-gold-300 hover:bg-gold-500/10"
                 >
                   Completar “{EDITOR_STEPS[step].title}”
                 </button>
@@ -96,7 +96,8 @@ export function StepReview({ draft, pendingSteps, onEdit, onPreview, previewBusy
               return (
                 <li key={photo.id} className="flex flex-col items-center gap-1">
                   <span className="block aspect-square w-full overflow-hidden rounded-full bg-pine-800 ring-2 ring-gold-500/60">
-                    {url ? <BlobImage src={url} alt={photo.title || `Foto ${index + 1}`} className="size-full object-cover" /> : null}
+                    {/* O nome da foto já está escrito logo abaixo. */}
+                    {url ? <BlobImage src={url} alt="" className="size-full object-cover" /> : null}
                   </span>
                   <span className="w-full truncate text-center text-[0.7rem]">{photo.title || `Foto ${index + 1}`}</span>
                 </li>

@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useRef } from "react";
 import { StarShape } from "@/components/ui/star-shape";
 import { Snow, StarryField } from "@/components/tree/sky";
 import { RelationshipCounter } from "./relationship-counter";
@@ -9,14 +10,24 @@ interface IntroScreenProps {
   recipientName: string;
   relationshipDate: string;
   leaving: boolean;
+  /** Ao rever a abertura, o botão usado fica inerte: o foco vai para a estrela. */
+  focusStar?: boolean;
   onLight: () => void;
 }
 
 /** Tela de abertura: céu noturno, nomes, contador e a estrela que acende a árvore. */
-export function IntroScreen({ creatorName, recipientName, relationshipDate, leaving, onLight }: IntroScreenProps) {
+export function IntroScreen({ creatorName, recipientName, relationshipDate, leaving, focusStar = false, onLight }: IntroScreenProps) {
+  const starRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (focusStar) starRef.current?.focus();
+  }, [focusStar]);
+
   return (
     <section
       aria-labelledby="intro-title"
+      // Enquanto some, a estrela não pode ser acionada de novo pelo teclado.
+      inert={leaving}
       className={`night-sky fixed inset-0 z-40 flex flex-col overflow-y-auto transition-[opacity,transform] duration-700 ${
         leaving ? "pointer-events-none scale-105 opacity-0" : "opacity-100"
       }`}
@@ -44,6 +55,7 @@ export function IntroScreen({ creatorName, recipientName, relationshipDate, leav
 
         <div className="animate-fade-up flex flex-col items-center gap-3 [animation-delay:400ms]">
           <button
+            ref={starRef}
             type="button"
             onClick={onLight}
             className="group relative grid size-28 place-items-center rounded-full"

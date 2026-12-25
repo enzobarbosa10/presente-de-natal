@@ -271,7 +271,8 @@ function OrnamentBall({
           }`}
         >
           {ornament.imageUrl ? (
-            <BlobImage src={ornament.imageUrl} alt="" className="size-full object-cover" />
+            // As bolas só aparecem depois da abertura: as fotos não disputam a rede com o código da página.
+            <BlobImage src={ornament.imageUrl} alt="" fetchPriority="low" className="size-full object-cover" />
           ) : (
             ornament.art
           )}

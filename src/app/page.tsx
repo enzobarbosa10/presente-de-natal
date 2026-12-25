@@ -1,3 +1,4 @@
+import { AccountProvider } from "@/components/auth/account-provider";
 import { Faq } from "@/components/landing/faq";
 import { GiftContents } from "@/components/landing/gift-contents";
 import { Hero } from "@/components/landing/hero";
@@ -10,7 +11,7 @@ import { StarShape } from "@/components/ui/star-shape";
 
 export default function LandingPage() {
   return (
-    <>
+    <AccountProvider>
       <SiteHeader />
       <main className="night-sky">
         <Hero />
@@ -32,6 +33,6 @@ export default function LandingPage() {
         </section>
       </main>
       <SiteFooter />
-    </>
+    </AccountProvider>
   );
 }

@@ -14,27 +14,44 @@ const dir = join(import.meta.dirname, "..", "db", "migrations");
 const pool = new Pool({ connectionString: url });
 const client = await pool.connect();
 
+/**
+ * Executa `run` em uma transação com trava exclusiva, para que duas execuções
+ * simultâneas não apliquem a mesma migração. A trava é da transação (e não da
+ * sessão) para valer também em conexão com pooler; o banco a solta sozinho.
+ */
+async function locked(run) {
+  await client.query("begin");
+  try {
+    await client.query("select pg_advisory_xact_lock(hashtext('presente-de-natal:migrations'))");
+    const result = await run();
+    await client.query("commit");
+    return result;
+  } catch (error) {
+    // Se a conexão caiu, o rollback também falha: o erro que importa é o original.
+    await client.query("rollback").catch(() => {});
+    throw error;
+  }
+}
+
 try {
-  await client.query(
-    "create table if not exists schema_migrations (name text primary key, applied_at timestamptz not null default now())",
+  await locked(() =>
+    client.query(
+      "create table if not exists schema_migrations (name text primary key, applied_at timestamptz not null default now())",
+    ),
   );
-  const { rows } = await client.query("select name from schema_migrations");
-  const applied = new Set(rows.map((row) => row.name));
   const files = (await readdir(dir)).filter((file) => file.endsWith(".sql")).sort();
 
   for (const file of files) {
-    if (applied.has(file)) continue;
     const sql = await readFile(join(dir, file), "utf8");
-    await client.query("begin");
-    try {
+    const applied = await locked(async () => {
+      // Conferido já com a trava: outra execução pode ter acabado de aplicar.
+      const { rowCount } = await client.query("select 1 from schema_migrations where name = $1", [file]);
+      if (rowCount) return false;
       await client.query(sql);
       await client.query("insert into schema_migrations (name) values ($1)", [file]);
-      await client.query("commit");
-      console.log(`aplicada: ${file}`);
-    } catch (error) {
-      await client.query("rollback");
-      throw error;
-    }
+      return true;
+    });
+    if (applied) console.log(`aplicada: ${file}`);
   }
   console.log("banco atualizado.");
 } finally {

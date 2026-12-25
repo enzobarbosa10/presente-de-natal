@@ -1,8 +1,9 @@
 import "server-only";
-import { cacheLife, cacheTag } from "next/cache";
+import { cacheLife, cacheTag, revalidateTag } from "next/cache";
 import { GIFT_TYPES, type Gift, type Present, type PresentContent, type PresentSummary, type PresentWithImages } from "@/features/memories/types";
 import { isValidPresentId } from "@/features/memories/utils/ids";
 import { db, toIso } from "./db";
+import { ApiError } from "./http";
 import { getImages } from "./images";
 
 export const presentTag = (id: string) => `present:${id}`;
@@ -16,7 +17,7 @@ async function readPresent(where: { id: string; ownerId?: string }): Promise<Pre
     (tx) => [
       where.ownerId
         ? tx`select *, to_char(relationship_date, 'YYYY-MM-DD') as rel_date from presents
-             where id = ${where.id} and owner_id = ${where.ownerId}`
+             where id = ${where.id} and owner_id = ${where.ownerId} and status = 'published'`
         : tx`select *, to_char(relationship_date, 'YYYY-MM-DD') as rel_date from presents
              where id = ${where.id} and status = 'published'`,
       tx`select * from present_photos where present_id = ${where.id} order by position`,
@@ -67,7 +68,7 @@ export async function getPublicPresent(id: string): Promise<PresentWithImages | 
   return { present, images };
 }
 
-/** Conteúdo de um presente da própria pessoa (para criar o rascunho de edição). */
+/** Conteúdo de um presente da própria pessoa (para criar o rascunho de edição). Removidos não contam. */
 export async function getOwnedPresentContent(ownerId: string, id: string): Promise<PresentContent | null> {
   const present = await readPresent({ id, ownerId });
   if (!present) return null;
@@ -93,4 +94,19 @@ export async function listOwnerPresents(ownerId: string): Promise<PresentSummary
     createdAt: toIso(row.created_at),
     updatedAt: toIso(row.updated_at),
   }));
+}
+
+/**
+ * Remove o presente: o link deixa de abrir e ele não pode mais ser editado nem
+ * publicado de novo. As linhas e as fotos continuam no banco.
+ */
+export async function removePresent(ownerId: string, id: string): Promise<void> {
+  if (!isValidPresentId(id)) throw new ApiError("not-found", "Presente não encontrado.");
+  const rows = await db()`
+    update presents set status = 'removed', updated_at = now()
+    where id = ${id} and owner_id = ${ownerId} and status = 'published'
+    returning id`;
+  if (rows.length === 0) throw new ApiError("not-found", "Presente não encontrado.");
+  revalidateTag(presentTag(id), { expire: 0 });
+  revalidateTag(ownerPresentsTag(ownerId), { expire: 0 });
 }

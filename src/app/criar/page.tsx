@@ -13,11 +13,21 @@ export const metadata: Metadata = {
 async function ProtectedEditor({ searchParams }: Pick<PageProps<"/criar">, "searchParams">) {
   // Sem login, leva para /entrar e volta para cá depois.
   await auth.protect();
-  const { presente, novo } = await searchParams;
-  return <EditorApp presentId={typeof presente === "string" ? presente : null} fresh={novo === "1"} />;
+  const { presente, rascunho, novo } = await searchParams;
+  return (
+    <EditorApp
+      presentId={typeof presente === "string" ? presente : null}
+      draftId={typeof rascunho === "string" ? rascunho : null}
+      fresh={novo === "1"}
+    />
+  );
 }
 
-/** ?presente=ID abre a edição de um presente publicado; ?novo=1 começa um rascunho em branco. */
+/**
+ * Sem parâmetros, retoma o rascunho não publicado mais recente. ?rascunho=ID abre
+ * um rascunho específico, ?presente=ID edita um presente publicado e ?novo=1
+ * começa em branco.
+ */
 export default function CreatePage({ searchParams }: PageProps<"/criar">) {
   return (
     <Suspense fallback={<LoadingScreen label="Abrindo o editor…" />}>

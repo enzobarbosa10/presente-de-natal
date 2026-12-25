@@ -341,14 +341,22 @@ export function startWordTree(canvas: HTMLCanvasElement, options: WordTreeOption
   let formed = false;
   let destroyed = false;
 
-  const resize = () => {
+  /** Remonta a árvore se o tamanho mudou; devolve false quando não havia nada a fazer. */
+  const resize = (): boolean => {
     const rect = canvas.getBoundingClientRect();
-    viewW = Math.max(1, rect.width);
-    viewH = Math.max(1, rect.height);
-    dpr = Math.min(MAX_DPR, window.devicePixelRatio || 1);
+    const nextW = Math.max(1, rect.width);
+    const nextH = Math.max(1, rect.height);
+    const nextDpr = Math.min(MAX_DPR, window.devicePixelRatio || 1);
+    // O ResizeObserver sempre avisa uma vez ao começar a observar: sem esta
+    // checagem, a arte seria amostrada duas vezes logo na abertura.
+    if (layout && nextW === viewW && nextH === viewH && nextDpr === dpr) return false;
+    viewW = nextW;
+    viewH = nextH;
+    dpr = nextDpr;
     canvas.width = Math.round(viewW * dpr);
     canvas.height = Math.round(viewH * dpr);
     layout = buildLayout(viewW, viewH, options.words, seed);
+    return true;
   };
 
   const finish = () => {
@@ -411,8 +419,7 @@ export function startWordTree(canvas: HTMLCanvasElement, options: WordTreeOption
   };
 
   const observer = new ResizeObserver(() => {
-    resize();
-    draw();
+    if (resize()) draw();
   });
 
   const begin = () => {

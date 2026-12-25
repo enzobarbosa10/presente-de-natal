@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { GiftBoxArt } from "@/components/gift/gift-box-art";
 import { Envelope } from "@/components/letter/envelope";
 import { PlaceholderArt } from "@/components/tree/placeholder-art";
@@ -68,6 +69,15 @@ export function GiftContents() {
           </li>
         ))}
       </ul>
+      <p className="mt-10 text-center text-sm text-sage">
+        Prefere enviar flores?{" "}
+        <Link
+          href="/buque"
+          className="inline-block py-1.5 font-semibold text-gold-400 underline-offset-4 hover:text-gold-300 hover:underline"
+        >
+          Monte um Buquê de Palavras
+        </Link>
+      </p>
     </section>
   );
 }

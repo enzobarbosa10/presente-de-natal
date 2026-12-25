@@ -1,5 +1,5 @@
 import "server-only";
-import { cacheLife, cacheTag } from "next/cache";
+import { cacheLife, cacheTag, revalidateTag } from "next/cache";
 import type { GiftExperienceRecord } from "@/features/experiences/service";
 import type { GiftExperienceType } from "@/features/experiences/types";
 import { createId, isValidPresentId } from "@/features/memories/utils/ids";
@@ -7,6 +7,7 @@ import { parseWordBouquetConfig } from "@/features/word-bouquet/schemas/validati
 import type { WordBouquetConfig } from "@/features/word-bouquet/types";
 import { db, toIso } from "./db";
 import { ApiError } from "./http";
+import { OWNER_LIMITS } from "./limits";
 
 /**
  * Experiências guardadas como configuração JSON. A Árvore de Memórias não
@@ -22,7 +23,7 @@ const PARSERS: { [K in JsonExperienceType]: (value: unknown) => ConfigTypes[K] |
 };
 
 function isJsonExperienceType(value: unknown): value is JsonExperienceType {
-  return typeof value === "string" && value in PARSERS;
+  return typeof value === "string" && Object.hasOwn(PARSERS, value);
 }
 
 export const experienceTag = (id: string) => `experience:${id}`;
@@ -38,8 +39,15 @@ export async function createExperience(
   const id = createId();
   const rows = await db()`
     insert into experiences (id, type, owner_id, config)
-    values (${id}, ${body.type}, ${ownerId}, ${JSON.stringify(config)}::jsonb)
+    select ${id}::text, ${body.type}::text, ${ownerId}::text, ${JSON.stringify(config)}::jsonb
+    where (select count(*) from experiences where owner_id = ${ownerId} and status = 'published') < ${OWNER_LIMITS.experiences}
     returning created_at, updated_at`;
+  if (rows.length === 0) {
+    throw new ApiError(
+      "invalid",
+      `Você chegou ao limite de ${OWNER_LIMITS.experiences} buquês publicados. Remova algum em "Meus presentes" para criar outro.`,
+    );
+  }
   return {
     id,
     type: body.type,
@@ -66,6 +74,17 @@ export async function getPublicExperience<T extends JsonExperienceType>(
   const config = PARSERS[type](row.config) as ConfigTypes[T] | null;
   if (!config) return null;
   return { id, type, schemaVersion: 1, config, createdAt: toIso(row.created_at), updatedAt: toIso(row.updated_at) };
+}
+
+/** Remove a experiência da própria pessoa: o link deixa de abrir. */
+export async function removeExperience(ownerId: string, id: string): Promise<void> {
+  if (!isValidPresentId(id)) throw new ApiError("not-found", "Presente não encontrado.");
+  const rows = await db()`
+    update experiences set status = 'removed', updated_at = now()
+    where id = ${id} and owner_id = ${ownerId} and status = 'published'
+    returning id`;
+  if (rows.length === 0) throw new ApiError("not-found", "Presente não encontrado.");
+  revalidateTag(experienceTag(id), { expire: 0 });
 }
 
 export interface ExperienceSummary {

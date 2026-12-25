@@ -28,8 +28,14 @@ function prefersReducedMotion() {
 export function LetterModal({ open, onClose, letter, recipientName, creatorName }: LetterModalProps) {
   const [stage, setStage] = useState<Stage>("sealed");
   const timer = useRef<number | undefined>(undefined);
+  const letterRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => () => window.clearTimeout(timer.current), []);
+
+  // O envelope sai da tela quando a carta aparece: o foco segue para ela.
+  useEffect(() => {
+    if (stage === "reading") letterRef.current?.focus({ preventScroll: true });
+  }, [stage]);
 
   function close() {
     window.clearTimeout(timer.current);
@@ -38,6 +44,7 @@ export function LetterModal({ open, onClose, letter, recipientName, creatorName 
   }
 
   function openEnvelope() {
+    if (stage !== "sealed") return;
     if (prefersReducedMotion()) {
       setStage("reading");
       return;
@@ -49,7 +56,7 @@ export function LetterModal({ open, onClose, letter, recipientName, creatorName 
   return (
     <Modal open={open} onClose={close} title={`Carta para ${recipientName}`} hideTitle size="md" tone="bare">
       {stage === "reading" ? (
-        <div className="animate-fade-up p-1">
+        <div ref={letterRef} tabIndex={-1} className="animate-fade-up p-1 focus:outline-none">
           <LetterPaper recipientName={recipientName} message={letter.message} signature={letter.signature} />
         </div>
       ) : (
@@ -64,8 +71,8 @@ export function LetterModal({ open, onClose, letter, recipientName, creatorName 
           <button
             type="button"
             onClick={openEnvelope}
-            disabled={stage === "opening"}
-            className="w-full max-w-xs rounded-xl disabled:cursor-default"
+            aria-disabled={stage === "opening" || undefined}
+            className="w-full max-w-xs rounded-xl aria-disabled:cursor-default"
             aria-label="Abrir o envelope"
           >
             <Envelope open={stage === "opening"} sealText={initials(creatorName)} />

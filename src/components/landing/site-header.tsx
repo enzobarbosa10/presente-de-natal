@@ -12,8 +12,11 @@ const NAV = [
 export function SiteHeader() {
   return (
     <header className="sticky top-0 z-40 border-b border-cream/5 bg-night/80 backdrop-blur-md">
-      <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-2.5 sm:px-6">
-        <Logo />
+      <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-4 py-2.5 sm:gap-4 sm:px-6">
+        {/* Em telas muito estreitas o nome quebra em duas linhas para caber ao lado das ações. */}
+        <div className="flex min-w-0 [&_a>span]:whitespace-normal">
+          <Logo />
+        </div>
         <nav aria-label="Principal" className="hidden lg:block">
           <ul className="flex items-center gap-1">
             {NAV.map((item) => (
@@ -32,7 +35,7 @@ export function SiteHeader() {
           <AccountLink />
           <ButtonLink href="/criar" size="sm" className="shrink-0">
             <span>
-              Criar<span className="hidden min-[420px]:inline"> minha árvore</span>
+              Criar<span className="hidden min-[480px]:inline"> minha árvore</span>
             </span>
           </ButtonLink>
         </div>

@@ -6,8 +6,11 @@ import {
   type WordBouquetConfig,
 } from "../types";
 
-/** Caracteres de controle e invisíveis que quebrariam a composição. */
-const CONTROL_CHARS = /[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2060-\u206f\ufeff]/g;
+/**
+ * Caracteres de controle e invisíveis que quebrariam a composição, e surrogates
+ * soltos (metade de um emoji), que o jsonb do Postgres recusa.
+ */
+const CONTROL_CHARS = /[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2060-\u206f\ufeff\ud800-\udfff]/gu;
 
 /** Remove caracteres invisíveis e normaliza espaços. */
 export function normalizeWord(value: string): string {

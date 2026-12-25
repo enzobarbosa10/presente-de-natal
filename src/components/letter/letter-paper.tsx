@@ -18,7 +18,7 @@ export function LetterPaper({ recipientName, message, signature, emptyHint, clas
       <div className="mt-2 h-px w-16 bg-gold-500/60" aria-hidden="true" />
       <p
         className={`mt-5 font-serif text-[1.3rem] leading-[1.6] break-words whitespace-pre-line ${
-          hasMessage ? "text-ink" : "text-ink/40 italic"
+          hasMessage ? "text-ink" : "text-ink/70 italic"
         }`}
       >
         {hasMessage ? message.trim() : emptyHint}

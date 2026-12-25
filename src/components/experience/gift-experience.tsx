@@ -46,6 +46,7 @@ function prefersReducedMotion() {
 export function GiftExperience({ content, toolbar, badge, footerNote }: GiftExperienceProps) {
   const [phase, setPhase] = useState<Phase>("intro");
   const [introLeaving, setIntroLeaving] = useState(false);
+  const [replayed, setReplayed] = useState(false);
   const [showFormation, setShowFormation] = useState(false);
   const [photoIndex, setPhotoIndex] = useState<number | null>(null);
   const [openGift, setOpenGift] = useState<Gift | null>(null);
@@ -107,6 +108,7 @@ export function GiftExperience({ content, toolbar, badge, footerNote }: GiftExpe
   function replayIntro() {
     setShowFormation(false);
     setIntroLeaving(false);
+    setReplayed(true);
     setPhase("intro");
   }
 
@@ -204,6 +206,7 @@ export function GiftExperience({ content, toolbar, badge, footerNote }: GiftExpe
           recipientName={content.recipientName}
           relationshipDate={content.relationshipDate}
           leaving={introLeaving}
+          focusStar={replayed}
           onLight={lightTree}
         />
       ) : null}
@@ -213,6 +216,8 @@ export function GiftExperience({ content, toolbar, badge, footerNote }: GiftExpe
         index={photoIndex}
         onNavigate={setPhotoIndex}
         onClose={() => setPhotoIndex(null)}
+        // Só a prévia do editor tem selo.
+        preview={Boolean(badge)}
       />
       <GiftModal gift={openGift} onClose={() => setOpenGift(null)} />
       <LetterModal
